@@ -996,7 +996,14 @@ extension WorkmanagerPlugin {
     public static func register(with registrar: FlutterPluginRegistrar) {
         let instance = WorkmanagerPlugin()
         #if os(iOS)
-        mainBinaryMessenger = registrar.messenger()
+        // Only the first engine to register (the app's own, created at launch)
+        // is the main engine. Background engines (this plugin's headless
+        // workers, or other plugins' such as flutter_background_service) also
+        // register every plugin; if they overwrote this, one-off tasks would be
+        // sent to their messenger after they are destroyed and never run.
+        if mainBinaryMessenger == nil {
+            mainBinaryMessenger = registrar.messenger()
+        }
         WorkmanagerHostApiSetup.setUp(binaryMessenger: registrar.messenger(), api: instance)
         registrar.addApplicationDelegate(instance)
         registrar.addSceneDelegate(instance)
